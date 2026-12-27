@@ -1,141 +1,132 @@
-// import React, { createContext, useContext, useState } from 'react';
 
-// const AuthContext = createContext();
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState
+} from 'react';
 
-// export const AuthProvider = ({ children }) => {
-//   const [user, setUser] = useState(null);
+import api from '../services/api';
 
-//   const login = (userData) => {
-//     setUser(userData);
-//   };
-
-//   const logout = () => {
-//     setUser(null);
-//   };
-
-//   return (
-//     <AuthContext.Provider value={{ user, login, logout }}>
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// };
-
-// export const useAuth = () => useContext(AuthContext);
-
-
-
-// // src/AuthContext.jsx
-// import React, { createContext, useContext, useState } from 'react';
-
-// const AuthContext = createContext();
-
-// export const AuthProvider = ({ children }) => {
-//   const [user, setUser] = useState(null);
-
-//   const login = (userData) => setUser(userData);
-//   const logout = () => setUser(null);
-
-//   return (
-//     <AuthContext.Provider value={{ user, login, logout }}>
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// };
-
-// export const useAuth = () => useContext(AuthContext);
-
-// import React, { createContext, useContext, useState } from 'react';
-
-// const AuthContext = createContext();
-
-// export const AuthProvider = ({ children }) => {
-//   const [user, setUser] = useState(null);
-
-//   const login = (userData) => {
-//     setUser(userData);
-//   };
-
-//   const logout = () => {
-//     setUser(null);
-//   };
-
-//   return (
-//     <AuthContext.Provider value={{ user, login, logout }}>
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// };
-
-// export const useAuth = () => useContext(AuthContext);
-
-
-
-// import React, { createContext, useEffect, useState } from 'react';
-
-// export const AuthContext = createContext();
-
-// export const AuthProvider = ({ children }) => {
-//   const [user, setUser] = useState(null);
-
-//   useEffect(() => {
-//     const storedUser = localStorage.getItem('user');
-//     if (storedUser) {
-//       setUser(JSON.parse(storedUser));
-//     }
-//   }, []);
-
-//   const login = (userData) => {
-//     setUser(userData);
-//     localStorage.setItem('user', JSON.stringify(userData));
-//   };
-
-//   const logout = () => {
-//     setUser(null);
-//     localStorage.removeItem('user');
-//   };
-
-//   return (
-//     <AuthContext.Provider value={{ user, login, logout }}>
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// };
-
-// export const useAuth = () => useContext(AuthContext);
-
-
-
-
-import React, { createContext, useContext, useEffect, useState } from 'react';
-
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
+  // Restore authentication after page refresh
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    try {
+      const storedUser = localStorage.getItem('user');
+      const storedToken = localStorage.getItem('token');
+
+      if (storedUser && storedToken) {
+        const parsedUser = JSON.parse(storedUser);
+
+        setUser(parsedUser);
+        setToken(storedToken);
+
+        api.defaults.headers.common.Authorization =
+          `Bearer ${storedToken}`;
+      } else {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+      }
+    } catch (error) {
+      console.error('Authentication restoration failed:', error);
+
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+    } finally {
+      setAuthLoading(false);
     }
   }, []);
 
-  const login = (userData) => {
-    setUser(userData);
+  // Save authentication details
+  const saveAuth = (userData, accessToken) => {
+    if (!userData || !accessToken) {
+      throw new Error('Invalid authentication response');
+    }
+
     localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('token', accessToken);
+
+    setUser(userData);
+    setToken(accessToken);
+
+    api.defaults.headers.common.Authorization =
+      `Bearer ${accessToken}`;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('user');
+  // Login
+  const login = async (email, password) => {
+    const response = await api.post('/auth/login', {
+      email,
+      password
+    });
+
+    const { user, token } = response.data;
+
+    saveAuth(user, token);
+
+    return response.data;
   };
+
+  // Register
+  const register = async (name, email, password) => {
+    const response = await api.post('/auth/register', {
+      name,
+      email,
+      password
+    });
+
+    const { user, token } = response.data;
+
+    saveAuth(user, token);
+
+    return response.data;
+  };
+
+  // Logout
+  const logout = () => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+
+    setUser(null);
+    setToken(null);
+
+    delete api.defaults.headers.common.Authorization;
+  };
+
+  const isAuthenticated = Boolean(user && token);
+  const isAdmin = user?.role === 'admin';
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        login,
+        register,
+        logout,
+        authLoading,
+        isAuthenticated,
+        isAdmin
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
-// ✅ Custom hook for accessing auth context
-export const useAuth = () => useContext(AuthContext);
+// Custom hook
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+
+  return context;
+};

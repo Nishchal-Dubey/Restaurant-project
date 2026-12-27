@@ -1,35 +1,34 @@
-// src/Components/Carousel.jsx
 import React from 'react'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap/dist/js/bootstrap.bundle.min.js'
-import './Carousel.css' // optional custom CSS if needed
+import './Carousel.css'
 
 const Carousel = () => {
   const slides = [
     {
-      image: 'pngtree-an-arrangement-of-various-indian-food-image_2683809.jpg',
+      image: '/pngtree-an-arrangement-of-various-indian-food-image_2683809.jpg',
       title: 'Fascinating Food + Admirable Ambience + Significant Staff = India Restaurant',
-      button: { text: 'Book A Table', link: '/booking' }
+      button: { text: 'Book A Table', link: '/home/contact' }
     },
     {
-      image: 'north-indian-cuisine.jpg',
+      image: '/north-indian-cuisine.jpg',
       title: 'Authentic Flavors Straight From India',
-      button: { text: 'View Menu', link: '/menu' }
+      button: { text: 'View Menu', link: '/home/shop' }
     },
     {
-      image: 'Cheeseburger-Sliders-with-Vegetables-and-Sesame-Seeds.jpg',
+      image: '/Cheeseburger-Sliders-with-Vegetables-and-Sesame-Seeds.jpg',
       title: 'Spice Up Your Evenings With Us',
-      button: { text: 'Reserve Now', link: '/reservation' }
+      button: { text: 'Reserve Now', link: '/home/contact' }
     },
     {
-      image: '12.jpg',
+      image: '/12.jpg',
       title: 'Experience India On Your Plate',
-      button: { text: 'Learn More', link: '/about' }
+      button: { text: 'Learn More', link: '/home/about' }
     },
     {
-      image: 'gradient-brazilian-restaurant-facebook-cover_23-2149752128.avif',
+      image: '/gradient-brazilian-restaurant-facebook-cover_23-2149752128.avif',
       title: 'Celebrations, Gatherings & Catering',
-      button: { text: 'Contact Us', link: '/contact' }
+      button: { text: 'Contact Us', link: '/home/contact' }
     }
   ]
 
@@ -52,7 +51,12 @@ const Carousel = () => {
       <div className="carousel-inner">
         {slides.map((slide, index) => (
           <div key={index} className={`carousel-item ${index === 0 ? 'active' : ''}`}>
-            <img src={slide.image} className="d-block w-100" alt={`Slide ${index + 1}`} />
+            <img
+              src={slide.image}
+              className="d-block w-100"
+              alt={`Slide ${index + 1}`}
+            />
+
             <div className="carousel-caption d-flex flex-column justify-content-center align-items-center text-center">
               <h1>{slide.title}</h1>
               <a href={slide.button.link} className="btn btn-outline-light mt-3 fw-bold">
@@ -67,6 +71,7 @@ const Carousel = () => {
         <span className="carousel-control-prev-icon" aria-hidden="true"></span>
         <span className="visually-hidden">Previous</span>
       </button>
+
       <button className="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
         <span className="carousel-control-next-icon" aria-hidden="true"></span>
         <span className="visually-hidden">Next</span>

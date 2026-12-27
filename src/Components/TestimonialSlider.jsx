@@ -1,24 +1,23 @@
-
 import React from "react";
 import "./TestimonialSlider.css";
-import 'bootstrap/dist/css/bootstrap.min.css';
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
 const testimonials = [
   {
-    image: "toshu.png", // Your 760×739 image
+    image: "/toshu.png",
     name: "Arindam Goswami",
     text: "We've been there last year during puja after lockdown. Their biryani is like mouthwatering. Perfect in quality and quantity.",
     rating: 5
   },
   {
-    image: "toshu.png",
+    image: "/toshu.png",
     name: "Mr Foodie Kolkata",
     text: "No wonder why this place's Biryani is considered one of the best in the town. It is counted under the best Biryani Maker in Kolkata.",
     rating: 5
   },
   {
-    image: "toshu.png",
+    image: "/toshu.png",
     name: "Arnab Paul",
     text: "Very reasonable price compared to the other famous mughlai outlets of Kolkata. Quantity, quality is better. Ambience is the main thing here.",
     rating: 5
@@ -26,7 +25,7 @@ const testimonials = [
 ];
 
 const renderStars = (rating) => {
-  return '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  return "★".repeat(rating) + "☆".repeat(5 - rating);
 };
 
 const TestimonialSlider = () => {
@@ -49,8 +48,14 @@ const TestimonialSlider = () => {
                 key={index}
               >
                 <div className="testimonial-card">
-                  <div className="stars">{renderStars(testimonial.rating)}</div>
-                  <p className="testimonial-text">“{testimonial.text}”</p>
+                  <div className="stars">
+                    {renderStars(testimonial.rating)}
+                  </div>
+
+                  <p className="testimonial-text">
+                    “{testimonial.text}”
+                  </p>
+
                   <div className="profile-img-wrapper">
                     <img
                       src={testimonial.image}
@@ -58,14 +63,17 @@ const TestimonialSlider = () => {
                       className="profile-img"
                       loading="lazy"
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: 'center center' // Adjust to 'center top' if faces are cut
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        objectPosition: "center center"
                       }}
                     />
                   </div>
-                  <h6 className="testimonial-name">{testimonial.name}</h6>
+
+                  <h6 className="testimonial-name">
+                    {testimonial.name}
+                  </h6>
                 </div>
               </div>
             ))}
@@ -80,6 +88,7 @@ const TestimonialSlider = () => {
           >
             <span className="carousel-control-prev-icon" aria-hidden="true"></span>
           </button>
+
           <button
             className="carousel-control-next"
             type="button"

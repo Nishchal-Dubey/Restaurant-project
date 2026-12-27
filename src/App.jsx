@@ -1,13 +1,19 @@
-
 import React from 'react';
+
 import {
   createBrowserRouter,
   RouterProvider,
-  Outlet
+  Outlet,
+  Navigate
 } from 'react-router-dom';
 
-// CONTEXT
+// CONTEXT PROVIDERS
 import { AuthProvider } from './Components/AuthContext';
+import { CartProvider } from './Components/CartContext';
+import { WishlistProvider } from './Components/WishlistContext';
+import { OrderProvider } from './Components/OrderContext';
+
+// ROUTE PROTECTION
 import PrivateRoute from './Components/PrivateRoute';
 
 // USER COMPONENTS
@@ -32,6 +38,7 @@ import Wishlist from './Components/Wishlist';
 import Cart from './Components/Cart';
 import Checkout from './Components/Checkout';
 import Order from './Components/Order';
+import ChangePassword from './Components/ChangePassword';
 
 // AUTH COMPONENTS
 import Login from './Components/Login';
@@ -43,7 +50,8 @@ import AdminHome from './admin/AdminHome';
 import Products from './admin/Products';
 import AdminMessage from './admin/AdminMessage';
 import AdminOrders from './admin/AdminOrders';
-import AdminUsers from './admin/AdminUsers'; 
+import AdminUsers from './admin/AdminUsers';
+
 // USER LAYOUT
 const MainLayout = () => (
   <>
@@ -54,7 +62,7 @@ const MainLayout = () => (
   </>
 );
 
-// USER PAGES
+// HOME PAGE
 const HomePage = () => (
   <>
     <Carousel />
@@ -66,6 +74,7 @@ const HomePage = () => (
   </>
 );
 
+// ABOUT PAGE
 const AboutPage = () => (
   <>
     <Carousel />
@@ -74,6 +83,7 @@ const AboutPage = () => (
   </>
 );
 
+// GALLERY PAGE
 const Gallery = () => (
   <>
     <Carousel />
@@ -81,6 +91,7 @@ const Gallery = () => (
   </>
 );
 
+// SHOP PAGE
 const ShopPage = () => (
   <>
     <Carousel />
@@ -88,6 +99,7 @@ const ShopPage = () => (
   </>
 );
 
+// CONTACT PAGE
 const Contact = () => (
   <>
     <Carousel />
@@ -97,44 +109,145 @@ const Contact = () => (
   </>
 );
 
-// ROUTER CONFIG
+// ROUTER CONFIGURATION
 const router = createBrowserRouter([
+
+  // LOGIN PAGE
   {
     path: '/',
-    element: <MainLayout />,
+    element: <Login />
+  },
+
+  // REGISTER PAGE
+  {
+    path: '/register',
+    element: <Register />
+  },
+
+  // CUSTOMER ROUTES
+  {
+    path: '/home',
+    element: (
+      <PrivateRoute>
+        <MainLayout />
+      </PrivateRoute>
+    ),
     children: [
-      { path: '', element: <PrivateRoute><HomePage /></PrivateRoute> },
-      { path: 'about', element: <PrivateRoute><AboutPage /></PrivateRoute> },
-      { path: 'gallery', element: <PrivateRoute><Gallery /></PrivateRoute> },
-      { path: 'shop', element: <PrivateRoute><ShopPage /></PrivateRoute> },
-      { path: 'contact', element: <PrivateRoute><Contact /></PrivateRoute> },
-      { path: 'product/:id', element: <PrivateRoute><ProductDetail /></PrivateRoute> },
-      { path: 'wishlist', element: <PrivateRoute><Wishlist /></PrivateRoute> },
-      { path: 'cart', element: <PrivateRoute><Cart /></PrivateRoute> },
-      { path: 'checkout', element: <PrivateRoute><Checkout /></PrivateRoute> },
-      { path: 'orders', element: <PrivateRoute><Order /></PrivateRoute> },
+      {
+        index: true,
+        element: <HomePage />
+      },
+      {
+        path: 'about',
+        element: <AboutPage />
+      },
+      {
+        path: 'gallery',
+        element: <Gallery />
+      },
+      {
+        path: 'shop',
+        element: <ShopPage />
+      },
+      {
+        path: 'contact',
+        element: <Contact />
+      },
+      {
+        path: 'product/:id',
+        element: <ProductDetail />
+      },
+      {
+        path: 'wishlist',
+        element: <Wishlist />
+      },
+      {
+        path: 'cart',
+        element: <Cart />
+      },
+      {
+        path: 'checkout',
+        element: <Checkout />
+      },
+      {
+        path: 'orders',
+        element: <Order />
+      },
+      {
+        path: 'change-password',
+        element: <ChangePassword />
+      }
     ]
   },
+
+  // ADMIN ROUTES
   {
     path: '/admin',
-    element: <PrivateRoute><AdminLayout /></PrivateRoute>,
+    element: (
+      <PrivateRoute requiredRole="admin">
+        <AdminLayout />
+      </PrivateRoute>
+    ),
     children: [
-      { path: 'adminhome', element: <AdminHome /> },
-      { path: 'products', element: <Products /> },
-      { path: 'orders', element: <AdminOrders /> },
-      { path: 'messages', element: <AdminMessage /> },
-      { path: 'users', element: <AdminUsers /> },
+      {
+        index: true,
+        element: <Navigate to="adminhome" replace />
+      },
+      {
+        path: 'adminhome',
+        element: <AdminHome />
+      },
+      {
+        path: 'products',
+        element: <Products />
+      },
+      {
+        path: 'orders',
+        element: <AdminOrders />
+      },
+      {
+        path: 'messages',
+        element: <AdminMessage />
+      },
+      {
+        path: 'users',
+        element: <AdminUsers />
+      },
+      {
+        path: 'change-password',
+        element: <ChangePassword />
+      }
     ]
   },
-  { path: '/login', element: <Login /> },
-  { path: '/register', element: <Register /> }
+
+  // NOT FOUND
+  {
+    path: '*',
+    element: (
+      <div className="container text-center my-5">
+        <h2>404 - Page Not Found</h2>
+        <p>The page you are looking for does not exist.</p>
+
+        <a href="/" className="btn btn-primary">
+          Back to Login
+        </a>
+      </div>
+    )
+  }
+
 ]);
 
 // MAIN APP
 const App = () => {
   return (
     <AuthProvider>
-      <RouterProvider router={router} />
+      <CartProvider>
+        <WishlistProvider>
+          <OrderProvider>
+            <RouterProvider router={router} />
+          </OrderProvider>
+        </WishlistProvider>
+      </CartProvider>
     </AuthProvider>
   );
 };

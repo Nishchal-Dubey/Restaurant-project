@@ -1,92 +1,216 @@
-
-
-
-
-
 import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from './CartContext';
-import { Link } from 'react-router-dom';
+import { useAuth } from './AuthContext';
 
 const Cart = () => {
-  const { cart, removeFromCart, clearCart, updateQuantity } = useCart();
+  const {
+    cart,
+    removeFromCart,
+    clearCart,
+    updateQuantity,
+    totalAmount,
+    cartCount
+  } = useCart();
 
-  // Calculate total price
-  const calculateTotal = () => {
-    return cart.reduce((acc, item) => {
-      const price = parseInt(item.price.replace(/[^0-9]/g, ''));
-      return acc + price * (item.quantity || 1);
-    }, 0);
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  const formatPrice = (price) => {
+    return Number(price || 0).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  };
+
+  // Handle product image paths
+  const getImagePath = (image) => {
+    if (!image) return '/placeholder-food.png';
+
+    if (
+      image.startsWith('http://') ||
+      image.startsWith('https://') ||
+      image.startsWith('/')
+    ) {
+      return image;
+    }
+
+    return `/${image}`;
+  };
+
+  const proceedToCheckout = () => {
+    if (!isAuthenticated) {
+      navigate('/');
+      return;
+    }
+
+    navigate('/home/checkout');
   };
 
   return (
     <div className="container my-5">
+
       <h2 className="mb-4 text-center">My Cart</h2>
+
       {cart.length === 0 ? (
-        <p className="text-center">Your cart is empty.</p>
+
+        <div className="text-center py-5">
+          <h4 className="text-muted">
+            Your cart is empty.
+          </h4>
+
+          <Link
+            to="/home/shop"
+            className="btn btn-primary mt-3"
+          >
+            Explore Menu
+          </Link>
+        </div>
+
       ) : (
+
         <>
+          <div className="text-center mb-4">
+            <span className="badge bg-primary fs-6">
+              Total Items: {cartCount}
+            </span>
+          </div>
+
           <div className="row g-4">
-            {cart.map(item => (
-              <div key={item.id} className="col-md-4">
-                <div className="card h-100 shadow-sm">
-                  <img
-                    src={item.image}
-                    className="card-img-top"
-                    alt={item.title}
-                    style={{ height: '200px', objectFit: 'cover' }}
-                  />
-                  <div className="card-body d-flex flex-column">
-                    <p className="text-center mb-2 fw-semibold">
-                      ₹{parseInt(item.price.replace(/[^0-9]/g, '')) * (item.quantity || 1)} /-
-                    </p>
 
-                    <div className="d-flex justify-content-center align-items-center mb-3">
+            {cart.map((item, index) => {
+              const price = Number(
+                String(item.price || 0).replace(/[^\d.]/g, '')
+              );
+
+              const quantity = Number(item.quantity || 1);
+
+              return (
+                <div
+                  key={item.id || index}
+                  className="col-md-4"
+                >
+                  <div className="card h-100 shadow-sm">
+
+                    <img
+                      src={getImagePath(item.image)}
+                      className="card-img-top"
+                      alt={item.title || 'Food item'}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/placeholder-food.png';
+                      }}
+                      style={{
+                        height: '200px',
+                        objectFit: 'cover'
+                      }}
+                    />
+
+                    <div className="card-body d-flex flex-column">
+
+                      <h5 className="text-center mb-3">
+                        {item.title}
+                      </h5>
+
+                      <p className="text-center text-muted">
+                        Price: ₹{formatPrice(price)}
+                      </p>
+
+                      <p className="text-center fw-semibold">
+                        Subtotal: ₹{formatPrice(price * quantity)}
+                      </p>
+
+                      {/* Quantity Controls */}
+                      <div className="d-flex justify-content-center align-items-center mb-3">
+
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm me-2"
+                          disabled={quantity <= 1}
+                          onClick={() =>
+                            updateQuantity(item.id, quantity - 1)
+                          }
+                        >
+                          -
+                        </button>
+
+                        <span className="fw-bold">
+                          {quantity}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm ms-2"
+                          onClick={() =>
+                            updateQuantity(item.id, quantity + 1)
+                          }
+                        >
+                          +
+                        </button>
+
+                      </div>
+
                       <button
-                        className="btn btn-outline-secondary btn-sm me-2"
-                        onClick={() => updateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                        type="button"
+                        className="btn btn-danger mt-auto"
+                        onClick={() => removeFromCart(item.id)}
                       >
-                        -
+                        Remove
                       </button>
-                      <span className="fw-bold">{item.quantity || 1}</span>
-                      <button
-                        className="btn btn-outline-secondary btn-sm ms-2"
-                        onClick={() => updateQuantity(item.id, (item.quantity || 1) + 1)}
-                      >
-                        +
-                      </button>
+
                     </div>
-
-                    <button
-                      className="btn btn-danger mt-auto"
-                      onClick={() => removeFromCart(item.id)}
-                    >
-                      Remove
-                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
+
           </div>
 
-          <div className="text-center mt-5">
-            <h4 className="mb-4">Total: ₹{calculateTotal()} /-</h4>
-            <div className="d-flex justify-content-center gap-3 flex-wrap">
-              <Link to="/shop" className="btn btn-outline-primary">
-                Continue Shopping
-              </Link>
+          {/* Cart Summary */}
+          <div className="card shadow-sm mt-5">
+            <div className="card-body text-center">
 
-              {/* ✅ Navigate to /checkout on click */}
-              <Link to="/checkout" className="btn btn-success">
-                Proceed to Checkout
-              </Link>
+              <h4 className="mb-4">
+                Total Amount: ₹{formatPrice(totalAmount)}
+              </h4>
 
-              <button className="btn btn-warning" onClick={clearCart}>
-                Clear Cart
-              </button>
+              <div className="d-flex justify-content-center gap-3 flex-wrap">
+
+                <Link
+                  to="/home/shop"
+                  className="btn btn-outline-primary"
+                >
+                  Continue Shopping
+                </Link>
+
+                <button
+                  type="button"
+                  className="btn btn-success"
+                  onClick={proceedToCheckout}
+                >
+                  Proceed to Checkout
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-warning"
+                  onClick={() => {
+                    if (window.confirm('Clear all items from cart?')) {
+                      clearCart();
+                    }
+                  }}
+                >
+                  Clear Cart
+                </button>
+
+              </div>
+
             </div>
           </div>
+
         </>
       )}
+
     </div>
   );
 };

@@ -1,9 +1,14 @@
-var express = require('express');
-var router = express.Router();
 
-/* GET home page. */
-router.get('/', function(req, res, next) {
-  res.render('index', { title: 'Express' });
+const express = require('express');
+const router = express.Router();
+
+// Backend API status
+router.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Restaurant Backend API is running',
+    status: 'OK'
+  });
 });
 
 module.exports = router;

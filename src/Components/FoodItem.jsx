@@ -1,131 +1,197 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+
 import { useWishlist } from './WishlistContext';
-import { useCart } from './CartContext'; // ✅ Cart hook
+import { useCart } from './CartContext';
+import api from '../services/api';
+
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-const products = [
-  {
-    id: 1,
-    title: "Matar Paneer",
-    price: "₹120/-",
-    image: "Matar-Paneer-Sabzi-Marathi-Recipe-feature.jpg",
-  },
-  {
-    id: 2,
-    title: "Dosa",
-    price: "₹90/-",
-    image: "00078c3a5782b1367a6cdfcc03f710a9.jpg",
-  },
-  {
-    id: 3,
-    title: "Vada Paav",
-    price: "₹60/-",
-    image: "desktop-wallpaper-vada-pav.jpg",
-  },
-  {
-    id: 4,
-    title: "Veg Biryani",
-    price: "₹180/-",
-    image: "easy-vegetable-biryani.jpg",
-  },
-  {
-    id: 5,
-    title: "Pav Bhaji",
-    price: "₹150/-",
-    image: "OIP.jpeg",
-  },
-  {
-    id: 6,
-    title: "Samosa",
-    price: "₹30/-",
-    image: "2069599.webp",
-  },
-];
-
 export default function FoodItem() {
-  const { addToWishlist } = useWishlist();
+  const { addToWishlist, isInWishlist } = useWishlist();
   const { addToCart } = useCart();
 
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const response = await api.get('/products');
+
+        setProducts(
+          (response.data.products || []).filter(
+            product => product.isAvailable !== false
+          )
+        );
+      } catch (err) {
+        console.error('Fetch Products Error:', err);
+
+        setError(
+          err.response?.data?.message ||
+          'Unable to load products. Please try again.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  const formatPrice = (price) => {
+    return Number(price).toLocaleString('en-IN');
+  };
+
   const handleWishlistClick = (product) => {
-    addToWishlist(product);
-    alert(`${product.title} added to wishlist`);
+    if (isInWishlist(product._id)) {
+      alert(`${product.title} is already in your wishlist.`);
+      return;
+    }
+
+    addToWishlist({
+      ...product,
+      id: product._id
+    });
+
+    alert(`${product.title} added to wishlist!`);
   };
 
   const handleCartClick = (product) => {
-    addToCart(product);
-    alert(`${product.title} added to cart`);
+    addToCart({
+      ...product,
+      id: product._id
+    });
+
+    alert(`${product.title} added to cart!`);
   };
+
+  if (loading) {
+    return (
+      <section className="py-5 text-center bg-light">
+        <div className="container">
+          <div className="spinner-border text-primary"></div>
+          <p className="mt-3">Loading delicious food...</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="py-5 text-center bg-light">
+        <div className="container">
+          <div className="alert alert-danger">
+            {error}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-5 text-center bg-light">
       <div className="container">
-        <h2 className="mb-4 fw-bold">SHOP BEST SELLERS</h2>
-        <div className="row g-4">
-          {products.map(product => (
-            <div key={product.id} className="col-12 col-sm-6 col-md-4">
-              <div className="card shadow-sm h-100 position-relative">
-                
-                {/* Price Label */}
-                <div
-                  className="position-absolute top-0 start-0 m-2 px-2 py-1 fw-bold fs-6 text-white rounded"
-                  style={{ backgroundColor: 'rgba(0, 0, 0, 0.6)' }}
-                >
-                  {product.price}
-                </div>
 
-                {/* Product Image */}
-                <div className="overflow-hidden" style={{ height: '250px' }}>
-                  <img
-                    src={product.image}
-                    className="card-img-top w-100 h-100"
-                    alt={product.title}
-                    style={{ objectFit: 'cover' }}
-                  />
-                </div>
+        <h2 className="mb-4 fw-bold">
+          SHOP BEST SELLERS
+        </h2>
 
-                {/* Product Name */}
-                <div className="px-3 pt-3 pb-1">
-                  <h5 className="text-uppercase fw-semibold">{product.title}</h5>
-                </div>
+        {products.length === 0 ? (
+          <div className="alert alert-info">
+            No products available right now.
+          </div>
+        ) : (
+          <div className="row g-4">
 
-                {/* Action Icons */}
-                <div
-                  className="d-flex justify-content-around py-3 rounded-bottom"
-                  style={{ backgroundColor: '#ff6f61' }} // custom color
-                >
-                  <Link
-                    to={`/product/${product.id}`}
-                    className="btn btn-link text-white fs-5"
-                    title="View Product"
+            {products.map((product) => (
+              <div
+                key={product._id}
+                className="col-12 col-sm-6 col-md-4"
+              >
+                <div className="card shadow-sm h-100 position-relative">
+
+                  <div
+                    className="position-absolute top-0 start-0 m-2 px-2 py-1 fw-bold fs-6 text-white rounded"
+                    style={{
+                      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                      zIndex: 1
+                    }}
                   >
-                    <i className="bi bi-eye-fill"></i>
-                  </Link>
+                    ₹{formatPrice(product.price)}/-
+                  </div>
 
-                  <button
-                    className="btn btn-link text-white fs-5"
-                    title="Add to Wishlist"
-                    onClick={() => handleWishlistClick(product)}
+                  <div
+                    className="overflow-hidden"
+                    style={{ height: '250px' }}
                   >
-                    <i className="bi bi-heart-fill"></i>
-                  </button>
+                    <img
+                      src={product.image}
+                      className="card-img-top w-100 h-100"
+                      alt={product.title}
+                      style={{ objectFit: 'cover' }}
+                    />
+                  </div>
 
-                  <button
-                    className="btn btn-link text-white fs-5"
-                    title="Add to Cart"
-                    onClick={() => handleCartClick(product)}
+                  <div className="px-3 pt-3 pb-1">
+                    <h5 className="text-uppercase fw-semibold">
+                      {product.title}
+                    </h5>
+                  </div>
+
+                  <div
+                    className="d-flex justify-content-around py-3 rounded-bottom"
+                    style={{ backgroundColor: '#ff6f61' }}
                   >
-                    <i className="bi bi-cart-plus-fill"></i>
-                  </button>
+                    <Link
+                      to={`/home/product/${product._id}`}
+                      className="btn btn-link text-white fs-5"
+                      title="View Product"
+                      aria-label={`View ${product.title}`}
+                    >
+                      <i className="bi bi-eye-fill"></i>
+                    </Link>
+
+                    <button
+                      type="button"
+                      className="btn btn-link text-white fs-5"
+                      title="Add to Wishlist"
+                      aria-label={`Add ${product.title} to wishlist`}
+                      onClick={() => handleWishlistClick(product)}
+                    >
+                      <i
+                        className={
+                          isInWishlist(product._id)
+                            ? 'bi bi-heart-fill text-danger'
+                            : 'bi bi-heart-fill'
+                        }
+                      ></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-link text-white fs-5"
+                      title="Add to Cart"
+                      aria-label={`Add ${product.title} to cart`}
+                      onClick={() => handleCartClick(product)}
+                    >
+                      <i className="bi bi-cart-plus-fill"></i>
+                    </button>
+                  </div>
+
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+
+          </div>
+        )}
+
       </div>
     </section>
   );
 }
-

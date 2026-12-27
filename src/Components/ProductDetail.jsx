@@ -1,108 +1,239 @@
-
-
-
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+
 import { useWishlist } from './WishlistContext';
 import { useCart } from './CartContext';
-
-const productData = {
-  1: {
-    id: 1,
-    title: "Matar Paneer",
-    price: "₹120/-",
-    image: "Matar-Paneer-Sabzi-Marathi-Recipe-feature.jpg",
-    description: "Delicious North Indian curry with cottage cheese and peas.",
-  },
-  2: {
-    id: 2,
-    title: "Dosa",
-    price: "₹90/-",
-    image: "00078c3a5782b1367a6cdfcc03f710a9.jpg",
-    description: "Crispy South Indian rice pancake served with chutney.",
-  },
-  3: {
-    id: 3,
-    title: "Vada Paav",
-    price: "₹60/-",
-    image: "desktop-wallpaper-vada-pav.jpg",
-    description: "Mumbai’s favorite street food with a spicy potato filling.",
-  },
-  4: {
-    id: 4,
-    title: "Veg Biryani",
-    price: "₹180/-",
-    image: "easy-vegetable-biryani.jpg",
-    description: "Fragrant basmati rice cooked with mixed vegetables and spices.",
-  },
-  5: {
-    id: 5,
-    title: "Pav Bhaji",
-    price: "₹150/-",
-    image: "OIP.jpeg",
-    description: "Spiced mashed vegetables served with butter-toasted buns.",
-  },
-  6: {
-    id: 6,
-    title: "Samosa",
-    price: "₹30/-",
-    image: "2069599.webp",
-    description: "Crispy pastry filled with spicy potatoes and peas.",
-  }
-};
+import api from '../services/api';
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const product = productData[id];
-  const { addToWishlist } = useWishlist();
+
+  const { addToWishlist, isInWishlist } = useWishlist();
   const { addToCart } = useCart();
 
+  const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  if (!product) {
-    return <h2 className="text-center py-5">Product not found</h2>;
-  }
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const response = await api.get(`/products/${id}`);
+
+        setProduct(response.data.product);
+      } catch (err) {
+        console.error('Fetch Product Error:', err);
+
+        setError(
+          err.response?.data?.message ||
+          'Unable to load product details.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProduct();
+  }, [id]);
+
+  const formatPrice = (price) => {
+    return Number(price).toLocaleString('en-IN');
+  };
 
   const handleAddToWishlist = () => {
-    addToWishlist(product);
-    alert(`${product.title} added to wishlist`);
+    if (isInWishlist(product._id)) {
+      alert('Product is already in your wishlist.');
+      return;
+    }
+
+    addToWishlist({
+      ...product,
+      id: product._id
+    });
+
+    alert(`${product.title} added to wishlist!`);
   };
 
   const handleAddToCart = () => {
-    addToCart({ ...product, quantity: parseInt(quantity) });
-    alert(`${product.title} added to cart`);
+    const cartProduct = {
+      ...product,
+      id: product._id
+    };
+
+    for (let i = 0; i < quantity; i++) {
+      addToCart(cartProduct);
+    }
+
+    alert(`${product.title} added to cart!`);
   };
 
-  return (
-    <div className="container py-5 d-flex flex-column flex-md-row align-items-center">
-      <div className="me-md-5 mb-4 mb-md-0">
-        <img
-          src={`/${product.image}`}
-          alt={product.title}
-          className="img-fluid rounded"
-          style={{ maxWidth: '400px' }}
-        />
+  const handleQuantityChange = (value) => {
+    const parsedValue = Number(value);
+
+    if (
+      Number.isInteger(parsedValue) &&
+      parsedValue >= 1 &&
+      parsedValue <= 99
+    ) {
+      setQuantity(parsedValue);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container text-center py-5">
+        <div className="spinner-border text-warning"></div>
+        <p className="mt-3">Loading product details...</p>
       </div>
-      <div>
-        <h3 className="text-warning">{product.title}</h3>
-        <h5 className="mb-3 text-dark">{product.price}</h5>
-        <p>{product.description}</p>
-        <div className="d-flex align-items-center mt-3">
-          <button className="btn btn-outline-dark me-3" onClick={handleAddToWishlist}>
-            <i className="bi bi-heart"></i>
-          </button>
-          <input
-            type="number"
-            min="1"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            className="form-control w-25 me-3"
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <div className="container text-center py-5">
+        <h2>Product not found</h2>
+
+        <p className="text-muted">
+          {error || 'This product is not available.'}
+        </p>
+      </div>
+    );
+  }
+
+  if (product.isAvailable === false) {
+    return (
+      <div className="container text-center py-5">
+        <h2>{product.title}</h2>
+        <p className="text-danger">
+          This product is currently unavailable.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-5">
+      <div className="row align-items-center">
+
+        {/* Product Image */}
+        <div className="col-md-6 text-center mb-4 mb-md-0">
+          <img
+            src={product.image}
+            alt={product.title}
+            className="img-fluid rounded shadow-sm"
+            style={{
+              maxWidth: '400px',
+              width: '100%',
+              objectFit: 'cover'
+            }}
           />
-          <button className="btn btn-warning" onClick={handleAddToCart}>
-            <i className="bi bi-cart-fill"></i> Add to Cart
-          </button>
+        </div>
+
+        {/* Product Information */}
+        <div className="col-md-6">
+
+          <h3 className="text-warning">
+            {product.title}
+          </h3>
+
+          <h5 className="mb-3 text-dark">
+            ₹{formatPrice(product.price)}/-
+          </h5>
+
+          <p className="text-muted">
+            {product.description ||
+              'Enjoy this delicious food from our restaurant.'}
+          </p>
+
+          {product.category && (
+            <p>
+              <strong>Category:</strong> {product.category}
+            </p>
+          )}
+
+          {/* Quantity */}
+          <div className="mb-3">
+            <label className="form-label fw-semibold">
+              Quantity
+            </label>
+
+            <div className="d-flex align-items-center">
+
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={quantity <= 1}
+                onClick={() =>
+                  setQuantity(previous => previous - 1)
+                }
+              >
+                -
+              </button>
+
+              <input
+                type="number"
+                min="1"
+                max="99"
+                value={quantity}
+                onChange={(event) =>
+                  handleQuantityChange(event.target.value)
+                }
+                className="form-control text-center mx-2"
+                style={{ width: '80px' }}
+              />
+
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={quantity >= 99}
+                onClick={() =>
+                  setQuantity(previous => previous + 1)
+                }
+              >
+                +
+              </button>
+
+            </div>
+          </div>
+
+          {/* Total Price */}
+          <h5 className="mb-4">
+            Total: ₹{formatPrice(product.price * quantity)}
+          </h5>
+
+          {/* Actions */}
+          <div className="d-flex align-items-center gap-3 flex-wrap">
+
+            <button
+              type="button"
+              className="btn btn-outline-danger"
+              onClick={handleAddToWishlist}
+            >
+              <i className="bi bi-heart me-2"></i>
+
+              {isInWishlist(product._id)
+                ? 'Wishlisted'
+                : 'Wishlist'}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-warning"
+              onClick={handleAddToCart}
+            >
+              <i className="bi bi-cart-fill me-2"></i>
+              Add to Cart
+            </button>
+
+          </div>
+
         </div>
       </div>
     </div>
