@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,9 +22,10 @@ const Register = () => {
         data.password
       );
 
-      alert('Registration successful!');
+      alert('Registration successful! Please login.');
 
-      navigate('/home', { replace: true });
+      // Redirect to Login page after registration
+      navigate('/', { replace: true });
 
     } catch (error) {
       console.error('Registration error:', error);

@@ -73,17 +73,13 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  // Register
+  // Register - Create account only, do not login automatically
   const register = async (name, email, password) => {
     const response = await api.post('/auth/register', {
       name,
       email,
       password
     });
-
-    const { user, token } = response.data;
-
-    saveAuth(user, token);
 
     return response.data;
   };
